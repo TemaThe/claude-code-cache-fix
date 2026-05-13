@@ -11,8 +11,16 @@ function detectRequestType(system) {
 }
 
 function injectTtl(block, ttlParam) {
-  if (block.cache_control?.type === "ephemeral" && !block.cache_control.ttl) {
-    return { ...block, cache_control: { ...block.cache_control, ttl: ttlParam } };
+  if (block.cache_control?.type !== "ephemeral") return block;
+  // When targeting 5m: normalize all ephemeral markers (including existing 1h) to 5m.
+  // This prevents TTL ordering violations when CC's own markers carry 1h and proxy
+  // previously only filled missing TTL — mixed 1h/5m caused session-wide conflicts.
+  if (ttlParam === "5m" && block.cache_control.ttl !== "5m") {
+    return { ...block, cache_control: { ...block.cache_control, ttl: "5m" } };
+  }
+  // When targeting 1h: only fill in missing TTL (preserve existing values).
+  if (ttlParam === "1h" && !block.cache_control.ttl) {
+    return { ...block, cache_control: { ...block.cache_control, ttl: "1h" } };
   }
   return block;
 }

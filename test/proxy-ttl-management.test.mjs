@@ -31,9 +31,21 @@ test("injectTtl: does not modify block without cache_control", () => {
   assert.equal(result, block);
 });
 
-test("injectTtl: does not overwrite existing ttl", () => {
+test("injectTtl: does not overwrite existing ttl when targeting 1h", () => {
   const block = { type: "text", text: "content", cache_control: { type: "ephemeral", ttl: "5m" } };
   const result = injectTtl(block, "1h");
+  assert.equal(result, block);
+});
+
+test("injectTtl: normalizes existing 1h to 5m when targeting 5m (ordering fix)", () => {
+  const block = { type: "text", text: "content", cache_control: { type: "ephemeral", ttl: "1h" } };
+  const result = injectTtl(block, "5m");
+  assert.deepEqual(result.cache_control, { type: "ephemeral", ttl: "5m" });
+});
+
+test("injectTtl: no-op when existing ttl already matches target", () => {
+  const block = { type: "text", text: "content", cache_control: { type: "ephemeral", ttl: "5m" } };
+  const result = injectTtl(block, "5m");
   assert.equal(result, block);
 });
 
